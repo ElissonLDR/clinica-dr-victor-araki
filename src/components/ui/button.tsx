@@ -9,6 +9,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        clinic: "clinic-button",
+        clinicOutline: "clinic-button clinic-button-outline",
+        clinicSmall: "clinic-button clinic-button-small",
+        procedure: "procedure-option",
+        whatsapp: "whatsapp-float",
+        play: "video-play",
         default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:

@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { siteConfig } from "../lib/site-config";
+import { GTM_ID } from "../config";
 
 function NotFoundComponent() {
   return (
@@ -81,16 +83,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Dr. Victor Araki | Cirurgia Plástica em São Paulo" },
+      { name: "description", content: "Planejamento individual e cuidado em cirurgia plástica. Dr. Victor Araki, em Moema, São Paulo." },
+      { name: "author", content: "Dr. Victor Araki" },
+      { property: "og:title", content: "Dr. Victor Araki | Cirurgia Plástica" },
+      { property: "og:description", content: "Cirurgia plástica com planejamento individual em São Paulo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -106,11 +110,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
+        {/* Microsoft Clarity: only activate with this LP's own configured ID. */}
+        {/^[a-zA-Z0-9]+$/.test(siteConfig.clarityProjectId) && <script dangerouslySetInnerHTML={{ __html: `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${JSON.stringify(siteConfig.clarityProjectId)});` }} />}
+        {/^GTM-[A-Z0-9]+$/.test(GTM_ID) && <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(GTM_ID)});` }} />}
       </head>
       <body>
+        {/^GTM-[A-Z0-9]+$/.test(GTM_ID) && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" title="Google Tag Manager" className="tracking-frame" /></noscript>}
         {children}
         <Scripts />
       </body>

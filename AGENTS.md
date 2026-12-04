@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep the single-page clinic experience at the index route with validated campaign search parameters; advertising must land directly on its relevant procedure.
+- Keep contact/media placeholders in src/config.ts and the per-page Clarity ID in src/lib/site-config.ts; no integration should run with an unconfigured destination.
+- Share lead validation and URL encoding in src/lib/lead.ts; do not report delivery when the clinic number is absent.
+- Deliver leads only to the explicitly configured webhook and WhatsApp destination, with no extra database; the owner requested that delivery model.
+- Keep the clinic design tokens and component variants in the global stylesheet and reusable UI components; sections must use the same visual system.
