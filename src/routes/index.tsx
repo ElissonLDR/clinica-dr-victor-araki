@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { z } from "zod";
-import { Check, ExternalLink, MapPin, MessageCircle, Minus, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink, MapPin, Minus, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Accordion,
@@ -10,22 +17,26 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Logo, NaturalVideo, Photo, PlanLine } from "@/components/clinic-visuals";
+  FlowDivider,
+  FlowLines,
+  Logo,
+  NaturalVideo,
+  Photo,
+  useReveal,
+  type ArtKind,
+} from "@/components/clinic-visuals";
 import { LeadForm } from "@/components/lead-form";
 import {
-  CLINIC_ADDRESS,
-  CLINIC_PHOTO_URL,
-  CONGRESS_PHOTO_URLS,
-  DOCTOR_PHOTO_URL,
   ABOUT_PHOTO_URL,
-  SAFETY_PHOTO_URL,
+  BOOKING_PHOTO_URL,
+  CLINIC_ADDRESS,
+  DOCTOR_PHOTO_URL,
   MAP_URL,
+  SAFETY_PHOTO_URL,
+  NAVEL_PHOTO_URL,
+  PRIVACY_URL,
+  INSTAGRAM_URL,
+  SITE_URL,
   VIDEO_URL,
   WHATSAPP_NUMBER,
 } from "@/config";
@@ -37,6 +48,15 @@ import {
   type Tracking,
 } from "@/lib/lead";
 
+// Endereço ainda entre colchetes = pendente: não aparece na página nem no schema.
+const hasAddress = !CLINIC_ADDRESS.startsWith("[");
+const address = {
+  "@type": "PostalAddress",
+  ...(hasAddress ? { streetAddress: CLINIC_ADDRESS } : {}),
+  addressLocality: "São Paulo",
+  addressRegion: "SP",
+  addressCountry: "BR",
+};
 const title = "Abdominoplastia, Lipo e Mama em São Paulo | Dr. Victor Araki";
 const description =
   "Cirurgia plástica com resultado natural e planejamento individual. Dr. Victor Araki, CRM-SP 177.195, RQE 131.459. Agende sua avaliação pelo WhatsApp.";
@@ -45,64 +65,97 @@ const searchSchema = z.object({
 });
 export const Route = createFileRoute("/")({
   validateSearch: searchSchema,
-  head: () => ({
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      ...(/^https:\/\//.test(DOCTOR_PHOTO_URL)
-        ? [
-            { property: "og:image", content: DOCTOR_PHOTO_URL },
-            { name: "twitter:image", content: DOCTOR_PHOTO_URL },
-          ]
-        : []),
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "Physician",
-              name: "Dr. Victor Araki",
-              medicalSpecialty: "https://schema.org/PlasticSurgery",
-              description: "Cirurgião plástico. CRM-SP 177.195 · RQE 131.459",
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: CLINIC_ADDRESS,
-                addressLocality: "São Paulo",
-                addressRegion: "SP",
-                addressCountry: "BR",
+  head: ({ match }) => {
+    const p = (match.search as { p?: ArtKind }).p;
+    const pageTitle = p ? `${headings[p][0]}${headings[p][1]} | Dr. Victor Araki` : title;
+    const ogImage = SITE_URL ? `${SITE_URL}/images/og-image.jpg` : "";
+    return {
+      meta: [
+        { title: pageTitle },
+        { name: "description", content: description },
+        { name: "robots", content: "index, follow, max-image-preview:large" },
+        { property: "og:title", content: pageTitle },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        ...(SITE_URL ? [{ property: "og:url", content: `${SITE_URL}/` }] : []),
+        ...(ogImage
+          ? [
+              { property: "og:image", content: ogImage },
+              { property: "og:image:width", content: "1200" },
+              { property: "og:image:height", content: "630" },
+              { property: "og:image:alt", content: "Dr. Victor Araki, cirurgião plástico" },
+              { name: "twitter:image", content: ogImage },
+            ]
+          : []),
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        { rel: "preload", as: "image", href: DOCTOR_PHOTO_URL, fetchPriority: "high" },
+        // Uma só URL indexável: as variações ?p= apontam para a página principal.
+        ...(SITE_URL ? [{ rel: "canonical", href: `${SITE_URL}/` }] : []),
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Physician",
+                "@id": `${SITE_URL}/#medico`,
+                name: "Dr. Victor Araki",
+                description:
+                  "Cirurgião plástico em São Paulo: abdominoplastia, lipoaspiração, Lipo HD, prótese de silicone e mastopexia. CRM-SP 177.195 · RQE 131.459.",
+                medicalSpecialty: "https://schema.org/PlasticSurgery",
+                ...(SITE_URL
+                  ? { url: `${SITE_URL}/`, image: `${SITE_URL}/images/og-image.jpg` }
+                  : {}),
+                telephone: `+${WHATSAPP_NUMBER}`,
+                sameAs: [INSTAGRAM_URL],
+                areaServed: { "@type": "City", name: "São Paulo" },
+                address,
+                aggregateRating: { "@type": "AggregateRating", ratingValue: 5, reviewCount: 41 },
               },
-              aggregateRating: { "@type": "AggregateRating", ratingValue: 5, reviewCount: 41 },
-            },
-            {
-              "@type": "MedicalClinic",
-              name: "Clínica Dr. Victor Araki",
-              medicalSpecialty: "https://schema.org/PlasticSurgery",
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: CLINIC_ADDRESS,
-                addressLocality: "São Paulo",
-                addressRegion: "SP",
-                addressCountry: "BR",
+              {
+                "@type": "MedicalClinic",
+                name: "Clínica Dr. Victor Araki",
+                medicalSpecialty: "https://schema.org/PlasticSurgery",
+                telephone: `+${WHATSAPP_NUMBER}`,
+                address,
+                employee: { "@id": `${SITE_URL}/#medico` },
+                availableService: [
+                  "Abdominoplastia",
+                  "Lipoaspiração",
+                  "Lipo HD",
+                  "Prótese de silicone",
+                  "Mastopexia",
+                ].map((name) => ({ "@type": "MedicalProcedure", name })),
               },
-            },
-          ],
-        }),
-      },
-    ],
-  }),
+              {
+                "@type": "FAQPage",
+                mainEntity: faqs
+                  .filter(([, answer]) => !answer?.includes("["))
+                  .map(([question, answer]) => ({
+                    "@type": "Question",
+                    name: question,
+                    acceptedAnswer: { "@type": "Answer", text: answer },
+                  })),
+              },
+            ],
+          }),
+        },
+      ],
+    };
+  },
   component: Index,
 });
-const headings = {
-  abdominoplastia: "Abdominoplastia em São Paulo com resultado natural",
-  lipo: "Lipoaspiração e Lipo HD em São Paulo com resultado natural",
-  mama: "Prótese de silicone e mastopexia em São Paulo com resultado natural",
+
+// H1 por grupo de anúncio (?p=...). A palavra-chave em destaque fica em itálico dourado.
+const headings: Record<"geral" | ArtKind, [string, string]> = {
+  geral: ["Abdominoplastia, lipo e mama em São Paulo com ", "resultado natural"],
+  abdominoplastia: ["Abdominoplastia em São Paulo com ", "resultado natural"],
+  lipo: ["Lipoaspiração e Lipo HD em São Paulo com ", "resultado natural"],
+  mama: ["Prótese de silicone e mastopexia em São Paulo com ", "resultado natural"],
 };
 const concerns = [
   "A barriga continua estufada, mesmo com dieta e academia.",
@@ -111,15 +164,58 @@ const concerns = [
   "Tem medo de operar e ficar com aparência de operada.",
   "Não sabe em qual cirurgião confiar.",
 ];
+// Pagamento: só o que a copy já afirma (sem valores nem formas de pagamento).
+const payPlan: [string, string][] = [
+  ["Avaliação", "O Dr. Victor examina e indica o que faz sentido para o seu corpo."],
+  ["Orçamento completo", "Você recebe o valor e as formas de pagamento na própria avaliação."],
+  ["Decisão com calma", "Sem pressão: você decide no seu tempo."],
+];
+// Avaliações públicas do Google, transcritas sem edição de conteúdo.
+const reviews: [string, string][] = [
+  [
+    "Daiane Assis",
+    "Quero agradecer ao Dr Victor Araki por me dar a oportunidade em realizar o meu grande sonho, hoje com 21 dias de pós operatório, estou ótima, muito bem assistida com o coração cheio de gratidão por tudo que vivi. O Dr Victor sempre muito atencioso e cuidando de tudo com muito carinho, indico mil vezes e quantas mais precisar.",
+  ],
+  [
+    "Ana Rossignolli",
+    "Realizei dois procedimentos com o Dr. Victor. O atendimento na clínica desde a primeira consulta é surreal. O pós-operatório é sensacional. A cirurgia realizada pelo médico é perfeita. Parabéns a toda equipe por tanto profissionalismo e perfeição.",
+  ],
+  [
+    "Fabio Gomes",
+    "Excelente atendimento desde a primeira consulta, tive uma ótima experiência com Dr. Victor e sua equipe. Realizei uma cirurgia com ele e todo o processo foi conduzido com muito cuidado e segurança. Minha recuperação foi ótima, bem orientada e mais tranquila do que eu imaginava. Obrigado pelo cuidado! Recomendo a clínica com total confiança.",
+  ],
+  [
+    "Melissa",
+    "Sou paciente do Dr. Victor Araki, me surpreendi com o profissionalismo e o resultado. Atendimento pré e pós-operatório maravilhosos. Toda a equipe, extremamente atenciosos. Fiz abdominoplastia em janeiro de 2026, estou muito bem e feliz.",
+  ],
+  [
+    "Marcia Brito",
+    "Melhor cirurgião que já conheci, indico de olhos fechados, atencioso em todas as etapas da cirurgia, tive um dos melhores pós-cirúrgicos, super satisfeita com o resultado que logo fará um ano! Parabéns Dr. Victor, muito sucesso para você!",
+  ],
+  [
+    "Edla Gomes",
+    "Já realizei 3 cirurgias com o Dr. Victor Araki entre 2025 e 2026 e indico com toda confiança! É um profissional extremamente competente, detalhista e com uma técnica impecável. Sempre muito atencioso e transparente em todas as etapas. A equipe dele também é sensacional, desde o comercial e a recepção até as assistentes cirúrgicas, que estão o tempo todo prontas para ajudar, atender com carinho e tirar dúvidas rapidamente.",
+  ],
+  [
+    "Daniele Perez",
+    "Realizei minha cirurgia com Dr. Victor, um cirurgião incrível, como pessoa e como profissional! A melhor decisão da minha vida foi tomada em conjunto com ele! Eu indico de olhos fechados.",
+  ],
+];
 const treatments: {
-  id: string;
+  id: ArtKind;
   title: string;
   procedure: Procedure;
   text: string;
   facts: [string, string][];
+  image: string;
+  imageHeight: number;
+  alt: string;
 }[] = [
   {
     id: "abdominoplastia",
+    image: "/images/procedimentos/abdominoplastia.webp",
+    imageHeight: 1500,
+    alt: "Mulher com as mãos sobre o abdome, com o umbigo à mostra",
     title: "Abdominoplastia",
     procedure: "Abdominoplastia",
     text: "Remove o excesso de pele e gordura da barriga e corrige a diástase, com cicatriz baixa, planejada para ficar na linha do biquíni.",
@@ -134,6 +230,9 @@ const treatments: {
   },
   {
     id: "lipo",
+    image: "/images/procedimentos/lipo.webp",
+    imageHeight: 1250,
+    alt: "Contorno de cintura e quadril de uma mulher em roupa de ginástica clara",
     title: "Lipoaspiração e Lipo HD",
     procedure: "Lipo",
     text: "Retira a gordura localizada e redesenha cintura e contorno, de forma proporcional ao seu corpo.",
@@ -145,6 +244,9 @@ const treatments: {
   },
   {
     id: "mama",
+    image: "/images/procedimentos/mama.webp",
+    imageHeight: 1085,
+    alt: "Colo de uma mulher vestindo a parte de cima de um biquíni",
     title: "Mama",
     procedure: "Mama",
     text: "Prótese ou mastopexia para devolver volume, firmeza e sustentação às mamas.",
@@ -217,6 +319,8 @@ const faqs = [
     "Deve. Confira o CRM e o RQE de qualquer cirurgião no portal do CFM e escolha com calma. A nossa equipe responde todas as suas perguntas pelo WhatsApp.",
   ],
 ];
+const pad = (n: number) => String(n).padStart(2, "0");
+
 function Stars({ size = 16 }: { size?: number }) {
   return (
     <span className="stars" role="img" aria-label="5 de 5 estrelas">
@@ -226,19 +330,33 @@ function Stars({ size = 16 }: { size?: number }) {
     </span>
   );
 }
+
 function Index() {
   const { p } = Route.useSearch();
   const [selected, setSelected] = useState<Procedure | undefined>(campaignProcedure(p));
   const [tab, setTab] = useState(() =>
-    treatments.findIndex((t) => t.procedure === campaignProcedure(p)) >= 0
-      ? treatments.findIndex((t) => t.procedure === campaignProcedure(p))
-      : 0,
+    Math.max(
+      0,
+      treatments.findIndex((t) => t.procedure === campaignProcedure(p)),
+    ),
   );
   const [tracking, setTracking] = useState<Tracking>({});
-  const [floating, setFloating] = useState(false);
+  const reviewsRef = useRef<HTMLDivElement>(null);
+  useReveal();
+
+  // Avança um cartão por vez no carrossel de avaliações.
+  const scrollReviews = (dir: 1 | -1) => {
+    const el = reviewsRef.current;
+    const card = el?.querySelector<HTMLElement>(".review");
+    if (!el || !card) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * (card.offsetWidth + 20), behavior: reduce ? "auto" : "smooth" });
+  };
+
   useEffect(() => {
     setSelected(campaignProcedure(p));
   }, [p]);
+
   useEffect(() => {
     try {
       const captured = captureTracking(window.location.search);
@@ -253,46 +371,44 @@ function Index() {
     } catch {
       setTracking(captureTracking(window.location.search));
     }
-    let formVisible = false;
-    const hero = document.getElementById("inicio");
-    const update = () =>
-      setFloating(window.scrollY > (hero?.offsetHeight ?? 640) - 120 && !formVisible);
-    const formSection = document.getElementById("agendar");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        formVisible = entries.some((entry) => entry.isIntersecting);
-        update();
-      },
-      { threshold: 0 },
-    );
-    if (formSection) observer.observe(formSection);
-    window.addEventListener("scroll", update, { passive: true });
+
+    // Progresso da leitura e leve paralaxe do hero.
+    let frame = 0;
+    const root = document.documentElement;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const max = root.scrollHeight - window.innerHeight;
+      root.style.setProperty("--progress", String(max > 0 ? y / max : 0));
+      root.style.setProperty("--hero-shift", `${Math.min(y, 900) * 0.18}px`);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
     update();
     return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", update);
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
     };
   }, []);
+
+  const smooth = (): ScrollBehavior =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
   const go = (section: string, procedure?: Procedure) => {
     track({ event: "clique_cta", secao: section });
     if (procedure) setSelected(procedure);
-    document
-      .getElementById("agendar")
-      ?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
+    document.getElementById("agendar")?.scrollIntoView({ behavior: smooth() });
   };
-  const openWhatsapp = () => {
-    track({ event: "clique_whatsapp", secao: "flutuante" });
+  const openWhatsapp = (section: string) => {
+    track({ event: "clique_whatsapp", secao: section });
     if (/^55\d{10,11}$/.test(WHATSAPP_NUMBER))
       window.open(
         `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Vim pelo site e gostaria de agendar uma avaliação.")}`,
         "_blank",
         "noopener,noreferrer",
       );
-    else go("flutuante");
+    else go(section);
   };
   const Cta = ({
     section,
@@ -306,82 +422,130 @@ function Index() {
     procedure?: Procedure;
   }) => (
     <Button variant={outline ? "clinicOutline" : "clinic"} onClick={() => go(section, procedure)}>
-      {children}
+      <span>{children}</span>
     </Button>
   );
-  const current = treatments[tab];
+  const current = treatments[tab] ?? treatments[0]!;
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const next = (tab + (e.key === "ArrowRight" ? 1 : treatments.length - 1)) % treatments.length;
+    if (
+      e.key !== "ArrowRight" &&
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowDown" &&
+      e.key !== "ArrowUp"
+    )
+      return;
+    e.preventDefault();
+    const forward = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const next = (tab + (forward ? 1 : treatments.length - 1)) % treatments.length;
     setTab(next);
-    document.getElementById(`tab-${treatments[next].id}`)?.focus();
+    document.getElementById(`tab-${treatments[next]?.id}`)?.focus();
   };
+  const [lead, keyword] = headings[p ?? "geral"];
+
   return (
     <>
-      <main>
-        <section className="hero" id="inicio">
-          <header className="masthead">
-            <div className="wrap masthead-inner">
-              <Logo dark />
-              <Button variant="clinicSmall" onClick={() => go("cabecalho")}>
-                Agendar avaliação
-              </Button>
-            </div>
-          </header>
+      <a className="skip-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <div className="progress" aria-hidden="true" />
+      {/* Sem menu nem botões fixos: só o logo no topo do hero (pedido do cliente). */}
+      <header className="site-header">
+        <div className="wrap header-inner">
+          <Logo dark />
+        </div>
+      </header>
+
+      <main id="conteudo">
+        {/* 1. Hero */}
+        <section className="hero" id="inicio" aria-labelledby="hero-title">
           <div className="hero-media">
             <Photo
               url={DOCTOR_PHOTO_URL}
               label="Dr. Victor Araki, cirurgião plástico, no consultório em São Paulo"
               className="hero-photo"
+              width={1080}
+              height={860}
               priority
             />
           </div>
-          <div className="wrap hero-copy">
-            <h1 className="display">
-              {p ? headings[p] : "Abdominoplastia, lipo e mama em São Paulo com resultado natural"}
-            </h1>
-            <PlanLine />
-            <p className="lede">
-              Planejamento feito para o seu corpo, com o Dr. Victor Araki, cirurgião plástico. Tire
-              suas dúvidas e agende sua avaliação pelo WhatsApp.
-            </p>
-            <Cta section="hero" />
-            <dl className="creds">
-              <div>
-                <dt>CRM-SP</dt>
-                <dd>177.195</dd>
+          <FlowLines />
+          <div className="wrap hero-body">
+            <div className="hero-copy">
+              <p className="kicker hero-in" style={{ "--d": "100ms" } as CSSProperties}>
+                <span className="kicker-line" aria-hidden="true" />
+                Dr. Victor Araki · Cirurgião plástico
+              </p>
+              <h1
+                className="display hero-in"
+                id="hero-title"
+                style={{ "--d": "220ms" } as CSSProperties}
+              >
+                {lead}
+                <em className="kw">{keyword}</em>
+              </h1>
+              <p className="lede hero-in" style={{ "--d": "380ms" } as CSSProperties}>
+                Planejamento feito para o seu corpo, com o Dr. Victor Araki, cirurgião plástico.
+                Tire suas dúvidas e agende sua avaliação pelo WhatsApp.
+              </p>
+              <div className="hero-actions hero-in" style={{ "--d": "520ms" } as CSSProperties}>
+                <Cta section="hero" />
+                <a href="#procedimentos" className="link-line">
+                  Conhecer os procedimentos
+                </a>
               </div>
-              <div>
-                <dt>RQE</dt>
-                <dd>131.459</dd>
-              </div>
-              <div>
-                <dt>Nota no Google</dt>
-                <dd>
-                  5,0 <small>em 41 avaliações</small>
-                </dd>
-              </div>
-            </dl>
-            <p className="reach">
-              <MapPin size={15} strokeWidth={1.5} />
-              Clínica em Moema. Atendemos pacientes de toda a Grande São Paulo e do interior.
-            </p>
+            </div>
+          </div>
+          <div className="hero-foot">
+            <div
+              className="wrap hero-foot-inner hero-in"
+              style={{ "--d": "700ms" } as CSSProperties}
+            >
+              <dl className="creds">
+                <div>
+                  <dt>CRM-SP</dt>
+                  <dd>177.195</dd>
+                </div>
+                <div>
+                  <dt>RQE</dt>
+                  <dd>131.459</dd>
+                </div>
+                <div>
+                  <dt>Nota no Google</dt>
+                  <dd>
+                    5,0 <Stars size={12} />
+                    <small>em 41 avaliações</small>
+                  </dd>
+                </div>
+              </dl>
+              <p className="reach">
+                <MapPin size={15} strokeWidth={1.5} />
+                Clínica em Moema. Atendemos pacientes de toda a Grande São Paulo e do interior.
+              </p>
+            </div>
           </div>
         </section>
 
-        <section className="band">
+        {/* 2. Você se reconhece */}
+        <section className="band band-ivory" id="reconhece" aria-labelledby="t-reconhece">
           <div className="wrap split">
-            <div className="split-aside">
-              <h2 className="title">Você se reconhece aqui?</h2>
+            <div className="split-aside" data-reveal>
+              <h2 className="title" id="t-reconhece">
+                Você se <em className="kw">reconhece</em> aqui?
+              </h2>
               <p className="lede">Muitas pacientes chegam à consulta com as mesmas queixas:</p>
             </div>
             <div>
-              <ul className="quotes">
-                {concerns.map((text) => (
-                  <li key={text}>{text}</li>
+              <ol className="concerns">
+                {concerns.map((text, i) => (
+                  <li key={text} data-reveal style={{ "--d": `${i * 70}ms` } as CSSProperties}>
+                    <span className="concern-num" aria-hidden="true">
+                      {pad(i + 1)}
+                    </span>
+                    <span className="concern-text">{text}</span>
+                  </li>
                 ))}
-              </ul>
-              <p className="quotes-close">
+              </ol>
+              <p className="concerns-close" data-reveal>
                 Se alguma dessas frases é sua, a avaliação é o lugar certo para entender o que pode
                 ser feito no seu caso.
               </p>
@@ -389,59 +553,102 @@ function Index() {
           </div>
         </section>
 
-        <section className="band band-paper">
+        {/* 3. Procedimentos */}
+        <section className="band band-ink procedures" id="procedimentos" aria-labelledby="t-proc">
+          <div className="geo-arc" aria-hidden="true" />
           <div className="wrap">
-            <div className="section-head">
-              <h2 className="title">Procedimentos para o seu objetivo</h2>
+            <div className="section-head section-head-row" data-reveal>
+              <h2 className="title" id="t-proc">
+                Procedimentos para o seu <em className="kw">objetivo</em>
+              </h2>
               <p className="lede">
                 A técnica é escolhida pela sua anatomia e pelo que incomoda você, nunca pela moda.
               </p>
             </div>
-            <div className="tabs" role="tablist" aria-label="Procedimentos" onKeyDown={onTabKey}>
-              {treatments.map((t, i) => (
-                <button
-                  key={t.id}
-                  id={`tab-${t.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={i === tab}
-                  aria-controls="painel-procedimento"
-                  tabIndex={i === tab ? 0 : -1}
-                  className="tab"
-                  onClick={() => setTab(i)}
-                >
-                  {t.title}
-                </button>
-              ))}
-            </div>
-            <div
-              className="proc"
-              id="painel-procedimento"
-              role="tabpanel"
-              aria-labelledby={`tab-${current.id}`}
-            >
-              <div className="proc-copy" key={current.id}>
-                <h3 className="proc-title">{current.title}</h3>
-                <p className="proc-text">{current.text}</p>
-                <dl className="facts">
-                  {current.facts.map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <Cta
-                  section={`procedimento_${current.procedure.toLowerCase()}`}
-                  procedure={current.procedure}
-                >
-                  Quero saber se é para mim
-                </Cta>
+            <div className="showcase" data-reveal>
+              <div
+                className="proc-tabs"
+                role="tablist"
+                aria-label="Procedimentos"
+                aria-orientation="vertical"
+                onKeyDown={onTabKey}
+              >
+                {treatments.map((t, i) => (
+                  <button
+                    key={t.id}
+                    id={`tab-${t.id}`}
+                    role="tab"
+                    type="button"
+                    aria-selected={i === tab}
+                    aria-controls="painel-procedimento"
+                    tabIndex={i === tab ? 0 : -1}
+                    className="proc-tab"
+                    onClick={() => setTab(i)}
+                  >
+                    <span className="proc-tab-num">{pad(i + 1)}</span>
+                    <span className="proc-tab-title">{t.title}</span>
+                    <ArrowRight className="proc-tab-arrow" aria-hidden="true" strokeWidth={1.25} />
+                  </button>
+                ))}
               </div>
-              <NaturalVideo url={VIDEO_URL} />
+              <div
+                className="stage"
+                id="painel-procedimento"
+                role="tabpanel"
+                aria-labelledby={`tab-${current.id}`}
+              >
+                <div className="stage-art">
+                  {treatments.map((t, i) => (
+                    <img
+                      key={t.id}
+                      src={t.image}
+                      alt={i === tab ? t.alt : ""}
+                      aria-hidden={i === tab ? undefined : true}
+                      className={`stage-photo ${i === tab ? "is-active" : ""}`}
+                      width={1000}
+                      height={t.imageHeight}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ))}
+                  <span className="stage-ring" aria-hidden="true" />
+                  <span className="stage-index" aria-hidden="true">
+                    {pad(tab + 1)}
+                  </span>
+                </div>
+                <div className="stage-copy" key={current.id}>
+                  <h3 className="stage-title">{current.title}</h3>
+                  <p className="stage-text">{current.text}</p>
+                  <dl className="facts facts-dark">
+                    {current.facts.map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <Cta
+                    section={`procedimento_${current.procedure.toLowerCase()}`}
+                    procedure={current.procedure}
+                  >
+                    Quero saber se é para mim
+                  </Cta>
+                </div>
+              </div>
             </div>
-            <div className="natural">
-              <h3 className="natural-title">Natural é o que não chama atenção</h3>
+          </div>
+        </section>
+
+        {/* 3b. Natural × artificial */}
+        <section className="band band-paper" id="natural" aria-labelledby="t-natural">
+          <div className="wrap natural">
+            <div className="natural-media" data-reveal>
+              <NaturalVideo url={VIDEO_URL} poster={NAVEL_PHOTO_URL} />
+            </div>
+            <div className="natural-copy" data-reveal>
+              <h2 className="title" id="t-natural">
+                Natural é o que <em className="kw">não chama atenção</em>
+              </h2>
               <div
                 className="natural-table"
                 role="table"
@@ -478,72 +685,56 @@ function Index() {
           </div>
         </section>
 
-        <section className="band">
+        {/* 4. Quem é */}
+        <section className="band band-ink doctor-band" id="dr-victor" aria-labelledby="t-dr">
           <div className="wrap doctor">
-            <figure className="doctor-figure">
-              <Photo
-                url={ABOUT_PHOTO_URL}
-                label="Dr. Victor Araki de jaleco, conversando com uma paciente no consultório"
-                className="doctor-photo"
-              />
+            <figure className="doctor-figure" data-reveal>
+              <div className="arch">
+                <Photo
+                  url={ABOUT_PHOTO_URL}
+                  label="Dr. Victor Araki de jaleco, conversando com uma paciente no consultório"
+                  className="doctor-photo"
+                  width={1080}
+                  height={770}
+                />
+              </div>
               <figcaption>No consultório, em Moema.</figcaption>
             </figure>
-            <div className="doctor-copy">
-              <h2 className="title">Quem é o Dr. Victor Araki</h2>
+            <div className="doctor-copy" data-reveal>
+              <h2 className="title" id="t-dr">
+                Quem é o <em className="kw">Dr. Victor Araki</em>
+              </h2>
               <blockquote className="motto">Resultados naturais com planejamento.</blockquote>
-              <p>
+              <p className="doctor-text">
                 Cirurgião plástico em São Paulo e colunista do programa <em>Você Melhor</em>, da
                 Band. Cada cirurgia começa por uma conversa honesta: entender o que incomoda você,
                 examinar com cuidado e indicar apenas o que é seguro para o seu corpo. Se o
                 procedimento não for indicado para você, ele diz na consulta.
               </p>
-              <dl className="facts">
+              <dl className="facts facts-dark">
                 <div>
-                  <dt>Graduação</dt>
-                  <dd>[instituição]</dd>
-                </div>
-                <div>
-                  <dt>Residência em Cirurgia Plástica</dt>
-                  <dd>[instituição]</dd>
-                </div>
-                <div>
-                  <dt>Título de especialista</dt>
-                  <dd>[SBCP / MEC]</dd>
-                </div>
-                <div>
-                  <dt>Opera em</dt>
-                  <dd>[hospitais]</dd>
+                  <dt>Na TV</dt>
+                  <dd>
+                    Colunista do <em>Você Melhor</em>, da Band SP.
+                  </dd>
                 </div>
                 <div>
                   <dt>Registro</dt>
                   <dd>CRM-SP 177.195 e RQE 131.459</dd>
                 </div>
               </dl>
-              <div className="congress">
-                {[
-                  "Congresso Brasileiro de Cirurgia Plástica",
-                  "Jornada Paulista de Cirurgia Plástica",
-                ].map((caption, i) => (
-                  <figure key={caption}>
-                    <Photo
-                      url={CONGRESS_PHOTO_URLS[i] ?? ""}
-                      label={`Foto: ${caption}`}
-                      className="congress-photo"
-                    />
-                    <figcaption>{caption}</figcaption>
-                  </figure>
-                ))}
-              </div>
-              <p className="fine">[Selo Você Melhor | Band: confirmar uso da marca]</p>
               <Cta section="medico" />
             </div>
           </div>
         </section>
 
-        <section className="band band-paper">
-          <div className="wrap split">
-            <div className="split-aside">
-              <h2 className="title">Como funciona, do primeiro contato à alta</h2>
+        {/* 5. Como funciona */}
+        <section className="band band-ivory" id="como-funciona" aria-labelledby="t-como">
+          <div className="wrap">
+            <div className="section-head section-head-row" data-reveal>
+              <h2 className="title" id="t-como">
+                Como funciona, do primeiro contato <em className="kw">à alta</em>
+              </h2>
               <p className="aside-note">
                 <MapPin size={18} strokeWidth={1.5} />
                 <span>
@@ -552,35 +743,65 @@ function Index() {
                 </span>
               </p>
             </div>
-            <ol className="steps">
-              {steps.map((step, i) => (
-                <li key={step}>
-                  <span className="step-number" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <p>{step}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="journey" data-reveal>
+              <svg
+                className="journey-line"
+                viewBox="0 0 1000 80"
+                preserveAspectRatio="none"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 40 C 100 0, 150 80, 250 40 S 400 0, 500 40 S 650 80, 750 40 S 900 0, 1000 40"
+                  pathLength={1}
+                  className="draw-on-view"
+                />
+              </svg>
+              <ol className="steps">
+                {steps.map((step, i) => (
+                  <li key={step} style={{ "--d": `${300 + i * 160}ms` } as CSSProperties}>
+                    <span className="step-number" aria-hidden="true">
+                      {pad(i + 1)}
+                    </span>
+                    <p>{step}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
 
-        <section className="band band-ink safety">
-          <Photo
-            url={SAFETY_PHOTO_URL}
-            label="Dr. Victor Araki no centro cirúrgico"
-            className="safety-photo"
-          />
+        {/* 6. Segurança */}
+        <section className="band band-ink safety" id="seguranca" aria-labelledby="t-seg">
+          <div className="safety-media">
+            <Photo
+              url={SAFETY_PHOTO_URL}
+              label="Dr. Victor Araki no centro cirúrgico"
+              className="safety-photo"
+              width={1200}
+              height={1200}
+            />
+          </div>
           <div className="wrap safety-inner">
-            <div className="section-head">
-              <h2 className="title">Segurança em primeiro lugar</h2>
+            <div className="section-head" data-reveal>
+              <h2 className="title" id="t-seg">
+                <em className="kw">Segurança</em> em primeiro lugar
+              </h2>
               <p className="lede">
                 Um resultado bonito só vale a pena quando o caminho até ele é seguro.
               </p>
             </div>
             <div className="pillars">
-              {safety.map(({ title: heading, text, link }) => (
-                <article className="pillar" key={heading}>
+              {safety.map(({ title: heading, text, link }, i) => (
+                <article
+                  className="pillar"
+                  key={heading}
+                  data-reveal
+                  style={{ "--d": `${i * 90}ms` } as CSSProperties}
+                >
+                  <span className="pillar-num" aria-hidden="true">
+                    {pad(i + 1)}
+                  </span>
                   <h3>{heading}</h3>
                   <p>{text}</p>
                   {link && (
@@ -599,58 +820,138 @@ function Index() {
           </div>
         </section>
 
-        <section className="band">
+        {/* 7. Pagamento */}
+        <section className="band band-gold" id="pagamento" aria-labelledby="t-pag">
+          <div className="gold-geo" aria-hidden="true" />
           <div className="wrap split">
-            <div className="split-aside">
-              <h2 className="title">Cabe no seu planejamento?</h2>
+            <div className="split-aside" data-reveal>
+              <h2 className="title" id="t-pag">
+                Cabe no seu <em className="kw kw-ink">planejamento</em>?
+              </h2>
               <p className="lede">
                 Na avaliação você recebe o orçamento completo e as formas de pagamento, com calma e
                 sem pressão para decidir.
               </p>
             </div>
-            <div>
-              <dl className="facts facts-large">
-                <div>
-                  <dt>Formas de pagamento</dt>
-                  <dd>[Pix, cartão de crédito, parcelamento em até X vezes — confirmar]</dd>
-                </div>
-                <div>
-                  <dt>Valor da consulta</dt>
-                  <dd>[confirmar se é abatido do valor da cirurgia]</dd>
-                </div>
-              </dl>
-              <Cta section="pagamento" outline>
-                Quero entender os valores
-              </Cta>
+            <div className="pay-plan" data-reveal>
+              <p className="pay-plan-kicker">Seu planejamento, passo a passo</p>
+              <div className="pay-steps-wrap">
+                <svg
+                  className="pay-line"
+                  viewBox="0 0 20 300"
+                  preserveAspectRatio="none"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M10 0 C 18 60, 2 90, 10 150 S 18 240, 10 300"
+                    pathLength={1}
+                    className="draw-on-view"
+                  />
+                </svg>
+                <ol className="pay-steps">
+                  {payPlan.map(([heading, text], i) => (
+                    <li key={heading} style={{ "--d": `${500 + i * 260}ms` } as CSSProperties}>
+                      <span className="pay-step-num" aria-hidden="true">
+                        {pad(i + 1)}
+                      </span>
+                      <div>
+                        <h3>{heading}</h3>
+                        <p>{text}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <Cta section="pagamento">Quero entender os valores</Cta>
             </div>
           </div>
         </section>
 
-        <section className="band band-paper">
+        {/* 8. Depoimentos */}
+        <section className="band band-ivory" id="depoimentos" aria-labelledby="t-dep">
           <div className="wrap reviews-layout">
-            <div className="rating">
-              <h2 className="title">Quem já passou por aqui</h2>
+            <div className="rating" data-reveal>
+              <h2 className="title" id="t-dep">
+                Quem já <em className="kw">passou por aqui</em>
+              </h2>
               <p className="rating-score">5,0</p>
-              <Stars size={20} />
+              <Stars size={22} />
               <p className="rating-count">41 avaliações no Google</p>
             </div>
-            <div className="reviews">
-              {[1, 2, 3].map((n) => (
-                <figure className="review" key={n}>
-                  <Stars />
-                  <blockquote>[Depoimento autorizado {n}]</blockquote>
-                  <figcaption>[Nome S., cidade]</figcaption>
-                </figure>
-              ))}
+            <div className="reviews-col">
+              <div
+                className="reviews"
+                id="lista-avaliacoes"
+                ref={reviewsRef}
+                role="region"
+                aria-label="Avaliações de pacientes no Google"
+                tabIndex={0}
+              >
+                {reviews.map(([name, text], i) => (
+                  <figure
+                    className="review"
+                    key={name}
+                    data-reveal
+                    style={{ "--d": `${Math.min(i, 3) * 90}ms` } as CSSProperties}
+                  >
+                    <span className="review-mark" aria-hidden="true">
+                      “
+                    </span>
+                    <blockquote>{text}</blockquote>
+                    <figcaption>
+                      <Stars size={13} />
+                      <strong>{name}</strong>
+                      <span>Avaliação no Google</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+              <div className="reviews-nav">
+                <button
+                  type="button"
+                  className="reviews-arrow"
+                  aria-label="Avaliação anterior"
+                  aria-controls="lista-avaliacoes"
+                  onClick={() => scrollReviews(-1)}
+                >
+                  <ArrowLeft strokeWidth={1.25} />
+                </button>
+                <button
+                  type="button"
+                  className="reviews-arrow"
+                  aria-label="Próxima avaliação"
+                  aria-controls="lista-avaliacoes"
+                  onClick={() => scrollReviews(1)}
+                >
+                  <ArrowRight strokeWidth={1.25} />
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="band">
+        <div className="band-ivory divider-wrap">
+          <div className="wrap">
+            <FlowDivider />
+          </div>
+        </div>
+
+        {/* 9. Dúvidas */}
+        <section className="band band-ivory faq-band" id="duvidas" aria-labelledby="t-faq">
           <div className="wrap split">
-            <div className="split-aside">
-              <h2 className="title">Dúvidas frequentes</h2>
+            <div className="split-aside" data-reveal>
+              <h2 className="title" id="t-faq">
+                Dúvidas <em className="kw">frequentes</em>
+              </h2>
               <p className="lede">Não achou a sua? A equipe responde pelo WhatsApp.</p>
+              <button
+                type="button"
+                className="link-line link-line-dark"
+                onClick={() => openWhatsapp("duvidas")}
+              >
+                Falar com a equipe no WhatsApp
+              </button>
             </div>
             <Accordion
               type="single"
@@ -663,7 +964,12 @@ function Index() {
             >
               {faqs.map(([question, answer], i) => (
                 <AccordionItem value={String(i)} key={question}>
-                  <AccordionTrigger>{question}</AccordionTrigger>
+                  <AccordionTrigger>
+                    <span className="faq-num" aria-hidden="true">
+                      {pad(i + 1)}
+                    </span>
+                    <span className="faq-q">{question}</span>
+                  </AccordionTrigger>
                   <AccordionContent className="faq-answer">{answer}</AccordionContent>
                 </AccordionItem>
               ))}
@@ -671,42 +977,53 @@ function Index() {
           </div>
         </section>
 
-        <section className="band band-ink booking" id="agendar">
+        {/* 10. Agendar */}
+        <section className="band band-ink booking" id="agendar" aria-labelledby="t-agendar">
+          <div className="booking-media" aria-hidden="true">
+            <Photo
+              url={BOOKING_PHOTO_URL}
+              label=""
+              className="booking-photo"
+              width={600}
+              height={595}
+            />
+          </div>
+          <FlowLines />
           <div className="wrap booking-grid">
-            <div className="booking-copy">
-              <h2 className="title">O primeiro passo é uma conversa</h2>
+            <div className="booking-copy" data-reveal>
+              <h2 className="title title-xl" id="t-agendar">
+                O primeiro passo é uma <em className="kw">conversa</em>
+              </h2>
               <p className="lede">
                 Conte o que incomoda você. A equipe do Dr. Victor responde pelo WhatsApp e explica
                 cada etapa até a consulta.
               </p>
-              <Photo
-                url={CLINIC_PHOTO_URL}
-                label="Foto da recepção ou fachada da clínica"
-                className="booking-photo"
-              />
               <p className="reach">
                 <MapPin size={15} strokeWidth={1.5} />
                 Moema, São Paulo
               </p>
             </div>
-            <LeadForm selected={selected} onSelect={setSelected} tracking={tracking} />
+            <div data-reveal>
+              <LeadForm selected={selected} onSelect={setSelected} tracking={tracking} />
+            </div>
           </div>
         </section>
       </main>
+
       <footer className="site-footer">
         <div className="wrap">
-          <div className="footer-grid">
+          <div className={`footer-grid ${MAP_URL ? "" : "footer-grid-single"}`}>
             <div>
               <Logo dark />
-              <p>{CLINIC_ADDRESS}, Moema, São Paulo/SP</p>
+              <p>{hasAddress ? `${CLINIC_ADDRESS}, Moema, São Paulo/SP` : "Moema, São Paulo/SP"}</p>
               <p>Responsável técnico: Dr. Victor Araki, CRM-SP 177.195, RQE 131.459</p>
               <p>
                 Os resultados variam de pessoa para pessoa e toda cirurgia tem riscos. Esta página
                 tem caráter informativo e não substitui a consulta médica.
               </p>
             </div>
-            <div>
-              {MAP_URL ? (
+            {MAP_URL && (
+              <div>
                 <iframe
                   src={MAP_URL}
                   title="Localização da clínica em Moema"
@@ -714,70 +1031,22 @@ function Index() {
                   className="clinic-map"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
-              ) : (
-                <div className="map-placeholder">
-                  <MapPin size={20} strokeWidth={1.5} />
-                  [Mapa da clínica, endereço a confirmar]
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           <div className="footer-bottom">
             <span>© 2026 Dr. Victor Araki. Todos os direitos reservados.</span>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="link" className="privacy-link">
-                  Política de privacidade
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="privacy-content">
-                <DialogTitle>Política de privacidade</DialogTitle>
-                <DialogDescription>Tratamento de dados pessoais conforme a LGPD.</DialogDescription>
-                <p>
-                  Ao preencher este formulário, você fornece seu nome, WhatsApp e procedimento de
-                  interesse para iniciar uma conversa com a equipe da clínica sobre sua avaliação. A
-                  mensagem será enviada pelo WhatsApp somente quando você confirmar o envio no
-                  aplicativo.
-                </p>
-                <p>
-                  Se configurada, a integração de atendimento receberá também os identificadores da
-                  campanha, a página de origem e a data do contato. Seus dados não são vendidos. O
-                  acesso é limitado à equipe e aos prestadores necessários ao atendimento.
-                </p>
-                <p>
-                  Esta página pode utilizar ferramentas de medição, quando ativadas, para entender o
-                  uso do site. Os identificadores de campanha são mantidos durante a sessão de
-                  navegação. Você pode solicitar informações, correção ou exclusão de seus dados
-                  pelo WhatsApp da clínica.
-                </p>
-                <p>
-                  Responsável: Dr. Victor Araki. Endereço: [Endereço completo], Moema, São Paulo/SP.
-                  Prazo de retenção e canal do encarregado: [confirmar com a clínica].
-                </p>
-              </DialogContent>
-            </Dialog>
+            <a
+              href={PRIVACY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="privacy-link"
+            >
+              Política de privacidade
+            </a>
           </div>
         </div>
       </footer>
-      <div className={`dock ${floating ? "is-visible" : ""}`} aria-hidden={!floating}>
-        <Button
-          variant="clinic"
-          className="dock-cta"
-          tabIndex={floating ? 0 : -1}
-          onClick={() => go("barra_fixa")}
-        >
-          Agendar minha avaliação
-        </Button>
-        <Button
-          variant="whatsapp"
-          size="icon"
-          tabIndex={floating ? 0 : -1}
-          aria-label="Falar com a equipe no WhatsApp"
-          onClick={openWhatsapp}
-        >
-          <MessageCircle strokeWidth={1.5} />
-        </Button>
-      </div>
     </>
   );
 }
