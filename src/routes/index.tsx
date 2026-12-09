@@ -8,7 +8,19 @@ import {
   type ReactNode,
 } from "react";
 import { z } from "zod";
-import { ArrowLeft, ArrowRight, Check, ExternalLink, MapPin, Minus, Star } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Banknote,
+  Barcode,
+  Check,
+  Clock,
+  CreditCard,
+  ExternalLink,
+  MapPin,
+  Minus,
+  Star,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Accordion,
@@ -25,7 +37,7 @@ import {
   useReveal,
   type ArtKind,
 } from "@/components/clinic-visuals";
-import { LeadForm } from "@/components/lead-form";
+import { PixIcon, WhatsappIcon } from "@/components/brand-icons";
 import {
   ABOUT_PHOTO_URL,
   BOOKING_PHOTO_URL,
@@ -44,6 +56,7 @@ import {
   campaignProcedure,
   captureTracking,
   track,
+  whatsappLink,
   type Procedure,
   type Tracking,
 } from "@/lib/lead";
@@ -164,11 +177,20 @@ const concerns = [
   "Tem medo de operar e ficar com aparência de operada.",
   "Não sabe em qual cirurgião confiar.",
 ];
-// Pagamento: só o que a copy já afirma (sem valores nem formas de pagamento).
-const payPlan: [string, string][] = [
-  ["Avaliação", "O Dr. Victor examina e indica o que faz sentido para o seu corpo."],
-  ["Orçamento completo", "Você recebe o valor e as formas de pagamento na própria avaliação."],
-  ["Decisão com calma", "Sem pressão: você decide no seu tempo."],
+// Formas de pagamento confirmadas pelo cliente (08/12/2026). Sem valores de procedimentos.
+const payMethods: { name: string; note: string; icon: ReactNode }[] = [
+  { name: "Pix", note: "À vista", icon: <PixIcon size={26} /> },
+  { name: "Dinheiro", note: "À vista", icon: <Banknote size={28} strokeWidth={1.25} /> },
+  {
+    name: "Cartão de crédito",
+    note: "Em até 12x",
+    icon: <CreditCard size={28} strokeWidth={1.25} />,
+  },
+  {
+    name: "Boleto programado",
+    note: "Parcelas planejadas",
+    icon: <Barcode size={28} strokeWidth={1.25} />,
+  },
 ];
 // Avaliações públicas do Google, transcritas sem edição de conteúdo.
 const reviews: [string, string][] = [
@@ -267,7 +289,7 @@ const steps = [
   "Você fala com a equipe pelo WhatsApp e agenda a avaliação.",
   "Na consulta, o Dr. Victor ouve sua queixa, examina e indica o que é seguro para você.",
   "Você recebe o plano cirúrgico e o orçamento, e decide com calma.",
-  "Cirurgia em hospital [nome do hospital], com equipe dedicada.",
+  "Cirurgia no Hospital Unity, em Moema, com equipe dedicada.",
   "Acompanhamento próximo no pós-operatório até a alta.",
 ];
 const safety = [
@@ -277,8 +299,8 @@ const safety = [
     link: true,
   },
   {
-    title: "Hospital com estrutura completa",
-    text: "Cirurgias realizadas em [hospital], com UTI e equipe de apoio. [confirmar]",
+    title: "Hospital Unity",
+    text: "Cirurgias realizadas no Hospital Unity, em Moema.",
   },
   {
     title: "Exames antes de tudo",
@@ -292,15 +314,19 @@ const safety = [
 const faqs = [
   [
     "Como é a primeira consulta e quanto tempo dura?",
-    "O Dr. Victor ouve o que incomoda você, faz o exame físico, explica as opções indicadas para o seu caso e tira todas as dúvidas. A consulta dura em média [X minutos — confirmar].",
+    "É uma avaliação completa, de cerca de 50 minutos. O Dr. Victor ouve sua queixa, examina e indica o que é seguro para o seu caso. Você sai com o plano cirúrgico e o orçamento.",
   ],
   [
     "E se eu pagar a consulta e decidir não operar?",
-    "A decisão é sempre sua. A avaliação serve para você entender o seu caso com clareza, e não existe compromisso de operar. [confirmar se o valor é abatido da cirurgia]",
+    "A consulta é uma avaliação completa e tem valor próprio, cobrado à parte da cirurgia. Você sai dela com todas as informações para decidir com calma.",
   ],
   [
     "Quais são as formas de pagamento?",
-    "[Pix, cartão, parcelamento em até X vezes — confirmar]. O orçamento completo é entregue na avaliação.",
+    "Pix, dinheiro, cartão de crédito em até 12x e boleto programado. O orçamento completo é entregue na consulta.",
+  ],
+  [
+    "Moro fora de São Paulo. Como funciona?",
+    "A equipe organiza suas consultas e exames para você vir a São Paulo o menor número de vezes possível.",
   ],
   [
     "A abdominoplastia corrige a diástase?",
@@ -333,7 +359,6 @@ function Stars({ size = 16 }: { size?: number }) {
 
 function Index() {
   const { p } = Route.useSearch();
-  const [selected, setSelected] = useState<Procedure | undefined>(campaignProcedure(p));
   const [tab, setTab] = useState(() =>
     Math.max(
       0,
@@ -350,12 +375,9 @@ function Index() {
     const card = el?.querySelector<HTMLElement>(".review");
     if (!el || !card) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * (card.offsetWidth + 20), behavior: reduce ? "auto" : "smooth" });
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 20;
+    el.scrollBy({ left: dir * (card.offsetWidth + gap), behavior: reduce ? "auto" : "smooth" });
   };
-
-  useEffect(() => {
-    setSelected(campaignProcedure(p));
-  }, [p]);
 
   useEffect(() => {
     try {
@@ -393,38 +415,46 @@ function Index() {
     };
   }, []);
 
-  const smooth = (): ScrollBehavior =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
-  const go = (section: string, procedure?: Procedure) => {
-    track({ event: "clique_cta", secao: section });
-    if (procedure) setSelected(procedure);
-    document.getElementById("agendar")?.scrollIntoView({ behavior: smooth() });
-  };
-  const openWhatsapp = (section: string) => {
-    track({ event: "clique_whatsapp", secao: section });
-    if (/^55\d{10,11}$/.test(WHATSAPP_NUMBER))
-      window.open(
-        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Vim pelo site e gostaria de agendar uma avaliação.")}`,
-        "_blank",
-        "noopener,noreferrer",
-      );
-    else go(section);
-  };
+  // Todo contato vai direto para o WhatsApp da clínica (pedido do cliente, 08/12/2026).
+  // Cada botão tem id próprio (wa-<seção>) e a classe "js-whatsapp" para o GTM medir a conversão.
+  const campaign = campaignProcedure(p);
+  const onWhatsapp = (section: string, procedure?: Procedure) => () =>
+    track({
+      event: "clique_whatsapp",
+      secao: section,
+      ...(procedure ? { procedimento: procedure } : {}),
+      ...tracking,
+    });
   const Cta = ({
     section,
     children = "Agendar minha avaliação",
-    outline = false,
-    procedure,
+    procedure = campaign,
   }: {
     section: string;
     children?: ReactNode;
-    outline?: boolean;
     procedure?: Procedure;
-  }) => (
-    <Button variant={outline ? "clinicOutline" : "clinic"} onClick={() => go(section, procedure)}>
-      <span>{children}</span>
-    </Button>
-  );
+  }) => {
+    const href = whatsappLink(WHATSAPP_NUMBER, procedure);
+    if (!href) return null;
+    return (
+      <Button variant="clinic" asChild>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          id={`wa-${section}`}
+          className="js-whatsapp"
+          data-secao={section}
+          onClick={onWhatsapp(section, procedure)}
+        >
+          <WhatsappIcon size={18} />
+          <span>{children}</span>
+        </a>
+      </Button>
+    );
+  };
+  const floatHref = whatsappLink(WHATSAPP_NUMBER, campaign);
+  const faqHref = whatsappLink(WHATSAPP_NUMBER);
   const current = treatments[tab] ?? treatments[0]!;
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (
@@ -448,7 +478,7 @@ function Index() {
         Pular para o conteúdo
       </a>
       <div className="progress" aria-hidden="true" />
-      {/* Sem menu nem botões fixos: só o logo no topo do hero (pedido do cliente). */}
+      {/* Sem menu: só o logo no topo do hero. O único elemento fixo é o WhatsApp flutuante. */}
       <header className="site-header">
         <div className="wrap header-inner">
           <Logo dark />
@@ -722,6 +752,10 @@ function Index() {
                   <dt>Registro</dt>
                   <dd>CRM-SP 177.195 e RQE 131.459</dd>
                 </div>
+                <div>
+                  <dt>Hospital</dt>
+                  <dd>Hospital Unity (Moema)</dd>
+                </div>
               </dl>
               <Cta section="medico" />
             </div>
@@ -739,7 +773,7 @@ function Index() {
                 <MapPin size={18} strokeWidth={1.5} />
                 <span>
                   Mora longe? A equipe organiza as datas para você vir a São Paulo o menor número de
-                  vezes possível. [confirmar com a clínica]
+                  vezes possível.
                 </span>
               </p>
             </div>
@@ -829,39 +863,29 @@ function Index() {
                 Cabe no seu <em className="kw kw-ink">planejamento</em>?
               </h2>
               <p className="lede">
-                Na avaliação você recebe o orçamento completo e as formas de pagamento, com calma e
-                sem pressão para decidir.
+                Na consulta você recebe o orçamento completo do seu caso e decide com calma, sem
+                pressão.
               </p>
             </div>
             <div className="pay-plan" data-reveal>
-              <p className="pay-plan-kicker">Seu planejamento, passo a passo</p>
-              <div className="pay-steps-wrap">
-                <svg
-                  className="pay-line"
-                  viewBox="0 0 20 300"
-                  preserveAspectRatio="none"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M10 0 C 18 60, 2 90, 10 150 S 18 240, 10 300"
-                    pathLength={1}
-                    className="draw-on-view"
-                  />
-                </svg>
-                <ol className="pay-steps">
-                  {payPlan.map(([heading, text], i) => (
-                    <li key={heading} style={{ "--d": `${500 + i * 260}ms` } as CSSProperties}>
-                      <span className="pay-step-num" aria-hidden="true">
-                        {pad(i + 1)}
-                      </span>
-                      <div>
-                        <h3>{heading}</h3>
-                        <p>{text}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+              <p className="pay-plan-kicker">Formas de pagamento</p>
+              <ul className="pay-methods">
+                {payMethods.map(({ name, note, icon }, i) => (
+                  <li key={name} style={{ "--d": `${400 + i * 140}ms` } as CSSProperties}>
+                    <span className="pay-method-icon">{icon}</span>
+                    <span className="pay-method-name">{name}</span>
+                    <span className="pay-method-note">{note}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="pay-consult">
+                <span className="pay-consult-icon" aria-hidden="true">
+                  <Clock size={22} strokeWidth={1.25} />
+                </span>
+                <p>
+                  A consulta é uma avaliação completa, de cerca de 50 minutos, em que você sai com o
+                  plano cirúrgico e o orçamento. O valor da consulta é cobrado à parte da cirurgia.
+                </p>
               </div>
               <Cta section="pagamento">Quero entender os valores</Cta>
             </div>
@@ -945,13 +969,20 @@ function Index() {
                 Dúvidas <em className="kw">frequentes</em>
               </h2>
               <p className="lede">Não achou a sua? A equipe responde pelo WhatsApp.</p>
-              <button
-                type="button"
-                className="link-line link-line-dark"
-                onClick={() => openWhatsapp("duvidas")}
-              >
-                Falar com a equipe no WhatsApp
-              </button>
+              {faqHref && (
+                <a
+                  href={faqHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  id="wa-duvidas"
+                  className="link-line link-line-dark link-whatsapp js-whatsapp"
+                  data-secao="duvidas"
+                  onClick={onWhatsapp("duvidas")}
+                >
+                  <WhatsappIcon size={18} />
+                  Falar com a equipe no WhatsApp
+                </a>
+              )}
             </div>
             <Accordion
               type="single"
@@ -977,17 +1008,8 @@ function Index() {
           </div>
         </section>
 
-        {/* 10. Agendar */}
+        {/* 10. Agendar: CTA direto para o WhatsApp, com a foto ao lado (sem formulário). */}
         <section className="band band-ink booking" id="agendar" aria-labelledby="t-agendar">
-          <div className="booking-media" aria-hidden="true">
-            <Photo
-              url={BOOKING_PHOTO_URL}
-              label=""
-              className="booking-photo"
-              width={600}
-              height={595}
-            />
-          </div>
           <FlowLines />
           <div className="wrap booking-grid">
             <div className="booking-copy" data-reveal>
@@ -998,17 +1020,43 @@ function Index() {
                 Conte o que incomoda você. A equipe do Dr. Victor responde pelo WhatsApp e explica
                 cada etapa até a consulta.
               </p>
+              <div className="booking-actions">
+                <Cta section="agendar">Falar com a equipe no WhatsApp</Cta>
+              </div>
               <p className="reach">
                 <MapPin size={15} strokeWidth={1.5} />
                 Moema, São Paulo
               </p>
             </div>
-            <div data-reveal>
-              <LeadForm selected={selected} onSelect={setSelected} tracking={tracking} />
-            </div>
+            <figure className="booking-figure" data-reveal>
+              <div className="arch">
+                <Photo
+                  url={BOOKING_PHOTO_URL}
+                  label="Dr. Victor Araki, cirurgião plástico"
+                  className="booking-photo"
+                  width={600}
+                  height={595}
+                />
+              </div>
+            </figure>
           </div>
         </section>
       </main>
+
+      {floatHref && (
+        <a
+          href={floatHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          id="wa-flutuante"
+          className="whatsapp-float js-whatsapp"
+          data-secao="flutuante"
+          aria-label="Falar com a equipe no WhatsApp"
+          onClick={onWhatsapp("flutuante", campaign)}
+        >
+          <WhatsappIcon size={30} />
+        </a>
+      )}
 
       <footer className="site-footer">
         <div className="wrap">

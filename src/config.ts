@@ -2,7 +2,6 @@
 // Trocar pelas fotos da sessão profissional quando o cliente enviar.
 // Preencher os dados pendentes com informações oficiais antes de publicar.
 export const WHATSAPP_NUMBER = "5511974770589";
-export const LEAD_WEBHOOK_URL = "";
 export const GTM_ID = "";
 export const CLINIC_ADDRESS = "[Endereço completo]";
 export const MAP_URL = "";
