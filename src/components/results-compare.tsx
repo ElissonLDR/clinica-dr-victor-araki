@@ -6,11 +6,9 @@ export type ResultCase = {
   label: string;
   before: string;
   after: string;
-  /** largura / altura da imagem, para o quadro não cortar a foto */
-  ratio: number;
-  /** largura máxima do quadro em px (fotos em pé ficam mais estreitas) */
-  maxWidth: number;
   alt: string;
+  /** texto educativo do procedimento (indicação, fatores e riscos) */
+  text: string;
 };
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
@@ -121,7 +119,6 @@ export function ResultsCompare({ cases }: { cases: ResultCase[] }) {
         id="res-stage"
         role="tabpanel"
         aria-labelledby={`res-tab-${c.id}`}
-        style={{ "--ar": c.ratio, "--mw": `${c.maxWidth}px` } as CSSProperties}
       >
         <span className="results-corner results-corner-a" aria-hidden="true" />
         <span className="results-corner results-corner-b" aria-hidden="true" />
@@ -149,7 +146,7 @@ export function ResultsCompare({ cases }: { cases: ResultCase[] }) {
             src={c.after}
             alt={`${c.alt}: depois`}
             width={1000}
-            height={Math.round(1000 / c.ratio)}
+            height={1000}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -160,7 +157,7 @@ export function ResultsCompare({ cases }: { cases: ResultCase[] }) {
             src={c.before}
             alt={`${c.alt}: antes`}
             width={1000}
-            height={Math.round(1000 / c.ratio)}
+            height={1000}
             loading="lazy"
             decoding="async"
             draggable={false}
@@ -193,6 +190,18 @@ export function ResultsCompare({ cases }: { cases: ResultCase[] }) {
         <p className="results-hint" aria-hidden="true">
           <span className="results-hint-dot" /> Arraste para comparar
         </p>
+      </div>
+
+      <div className="results-notes">
+        {cases.map((x, i) => (
+          <p
+            key={x.id}
+            className={`results-note ${i === idx ? "is-active" : ""}`}
+            aria-hidden={i !== idx}
+          >
+            {x.text}
+          </p>
+        ))}
       </div>
     </div>
   );

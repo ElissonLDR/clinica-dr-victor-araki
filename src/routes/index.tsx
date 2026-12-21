@@ -354,27 +354,24 @@ const resultCases: ResultCase[] = [
     label: "Mamas",
     before: "/images/resultados/mamas-antes.webp",
     after: "/images/resultados/mamas-depois.webp",
-    ratio: 1320 / 1173,
-    maxWidth: 520,
     alt: "Resultado de cirurgia nas mamas",
+    text: "Indicada para quem busca devolver volume, firmeza ou simetria às mamas, ou corrigir a queda após gestações e amamentação. O resultado depende da anatomia, da qualidade da pele e dos cuidados no pós-operatório. Como toda cirurgia, tem riscos, como alterações de cicatrização, assimetrias e necessidade de retoque.",
   },
   {
     id: "abdominoplastia",
     label: "Abdominoplastia",
     before: "/images/resultados/abdominoplastia-antes.webp",
     after: "/images/resultados/abdominoplastia-depois.webp",
-    ratio: 540 / 1080,
-    maxWidth: 230,
     alt: "Resultado de abdominoplastia",
+    text: "Indicada para quem tem flacidez ou excesso de pele no abdome, geralmente após gestações ou grande perda de peso. O resultado depende da anatomia, da idade e dos cuidados no pós-operatório. Como toda cirurgia, tem riscos, como infecção, alterações de cicatrização e necessidade de retoque.",
   },
   {
     id: "lipo",
     label: "Lipoaspiração",
     before: "/images/resultados/lipoaspiracao-antes.webp",
     after: "/images/resultados/lipoaspiracao-depois.webp",
-    ratio: 1320 / 1173,
-    maxWidth: 520,
     alt: "Resultado de lipoaspiração",
+    text: "Indicada para remover gordura localizada que não responde à dieta e ao exercício, em pacientes próximos do peso ideal e com boa elasticidade da pele. O resultado depende da anatomia e dos cuidados no pós-operatório. Como toda cirurgia, tem riscos, como irregularidades de contorno, edema prolongado e necessidade de retoque.",
   },
 ];
 
@@ -929,11 +926,11 @@ function Index() {
           <div className="wrap">
             <div className="section-head section-head-row" data-reveal>
               <h2 className="title" id="t-res">
-                Resultados <em className="kw">naturais</em>, do seu jeito
+                Resultados de <em className="kw">pacientes</em>
               </h2>
               <p className="lede">
-                Deslize para ver a transformação. Cada resultado nasce de um planejamento feito para
-                a anatomia de cada paciente.
+                Deslize para comparar o antes e o depois. Cada caso é planejado para a anatomia de
+                cada paciente.
               </p>
             </div>
             <div data-reveal>
@@ -941,8 +938,8 @@ function Index() {
             </div>
             <div className="results-foot" data-reveal>
               <p className="fine">
-                Resultados variam de paciente para paciente e toda cirurgia tem riscos. As imagens
-                não são promessa de resultado.
+                Imagens de pacientes, sem edição, com finalidade educativa. Cada caso é único e o
+                resultado varia. Toda cirurgia tem riscos.
               </p>
               <Cta section="resultados">Quero saber se é para mim</Cta>
             </div>
