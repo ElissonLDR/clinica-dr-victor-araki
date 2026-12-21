@@ -592,3 +592,37 @@ video.reel { object-fit: cover; }
   .hero-media, .flow-lines { transform: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ===== Resultados: comparador de antes e depois ===== */
+.results-band { position: relative; overflow: hidden; isolation: isolate; }
+.results-band .geo-arc { right: auto; left: -24vw; top: auto; bottom: -26vw; }
+.results { display: grid; justify-items: center; gap: 36px; }
+.results-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.results-tab { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 22px; border: 1px solid var(--hair-dark); border-radius: 999px; background: transparent; color: var(--muted-on-dark); font-size: 15px; cursor: pointer; transition: color 300ms, border-color 300ms, background-color 300ms; }
+.results-tab-num { font-size: 11px; letter-spacing: .14em; color: var(--gold); }
+.results-tab:hover { color: var(--on-dark); border-color: rgb(220 197 143 / 50%); }
+.results-tab[aria-selected=true] { color: var(--ink); background: var(--gold-button); border-color: transparent; }
+.results-tab[aria-selected=true] .results-tab-num { color: var(--ink); }
+.results-frame { position: relative; width: min(100%, var(--mw, 520px)); padding: 14px; border: 1px solid rgb(184 159 107 / 35%); background: linear-gradient(160deg, var(--ink-2), var(--ink-3)); box-shadow: 0 40px 80px -30px rgb(0 0 0 / 70%); transition: width 600ms var(--ease); }
+.results-corner { position: absolute; width: 26px; height: 26px; border: 1px solid var(--gold-light); pointer-events: none; }
+.results-corner-a { top: -7px; left: -7px; border-right: 0; border-bottom: 0; }
+.results-corner-b { right: -7px; bottom: -7px; border-left: 0; border-top: 0; }
+.results-stage { position: relative; aspect-ratio: var(--ar, 1); overflow: hidden; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; background: var(--ink); }
+.results-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: results-in 700ms var(--ease); }
+.results-img-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+@keyframes results-in { from { opacity: 0; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+.results-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 1px; background: var(--gold-foil); box-shadow: 0 0 18px rgb(220 197 143 / 60%); transform: translateX(-.5px); pointer-events: none; }
+.results-knob { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: var(--ink); background: var(--gold-button); box-shadow: 0 8px 24px rgb(0 0 0 / 45%), 0 0 0 6px rgb(20 17 15 / 35%); transform: translate(-50%, -50%); transition: transform 300ms var(--ease); }
+.results-stage:hover .results-knob, .results-stage.is-dragging .results-knob { transform: translate(-50%, -50%) scale(1.1); }
+.results-tag { position: absolute; top: 14px; padding: 6px 12px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--on-dark); background: rgb(20 17 15 / 62%); backdrop-filter: blur(6px); border: 1px solid rgb(246 243 238 / 18%); transition: opacity 300ms; pointer-events: none; }
+.results-tag-before { left: 14px; }
+.results-tag-after { right: 14px; color: var(--gold-light); border-color: rgb(220 197 143 / 45%); }
+.results-hint { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-on-dark); }
+.results-hint-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: results-pulse 2.2s ease-in-out infinite; }
+@keyframes results-pulse { 0%,100% { box-shadow: 0 0 0 0 rgb(184 159 107 / 55%); } 50% { box-shadow: 0 0 0 8px rgb(184 159 107 / 0%); } }
+/* Barra acessível (teclado e leitor de tela): invisível, mas focável e com o foco desenhado no quadro. */
+.results-range { position: absolute; left: 14px; right: 14px; top: 14px; bottom: 56px; width: calc(100% - 28px); opacity: 0; cursor: ew-resize; pointer-events: none; }
+.results-frame:has(.results-range:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 6px; }
+.results-foot { display: grid; justify-items: center; gap: 22px; margin-top: 56px; text-align: center; }
+.results-foot .fine { margin-top: 0; max-width: 40em; }
+@media (prefers-reduced-motion: reduce) { .results-img, .results-hint-dot { animation: none; } .results-frame { transition: none; } }

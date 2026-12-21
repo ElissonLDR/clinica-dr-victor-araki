@@ -38,6 +38,7 @@ import {
   type ArtKind,
 } from "@/components/clinic-visuals";
 import { PixIcon, WhatsappIcon } from "@/components/brand-icons";
+import { ResultsCompare, type ResultCase } from "@/components/results-compare";
 import {
   ABOUT_PHOTO_URL,
   BOOKING_PHOTO_URL,
@@ -346,6 +347,36 @@ const faqs = [
   ],
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const resultCases: ResultCase[] = [
+  {
+    id: "mamas",
+    label: "Mamas",
+    before: "/images/resultados/mamas-antes.webp",
+    after: "/images/resultados/mamas-depois.webp",
+    ratio: 1320 / 1173,
+    maxWidth: 520,
+    alt: "Resultado de cirurgia nas mamas",
+  },
+  {
+    id: "abdominoplastia",
+    label: "Abdominoplastia",
+    before: "/images/resultados/abdominoplastia-antes.webp",
+    after: "/images/resultados/abdominoplastia-depois.webp",
+    ratio: 540 / 1080,
+    maxWidth: 230,
+    alt: "Resultado de abdominoplastia",
+  },
+  {
+    id: "lipo",
+    label: "Lipoaspiração",
+    before: "/images/resultados/lipoaspiracao-antes.webp",
+    after: "/images/resultados/lipoaspiracao-depois.webp",
+    ratio: 1320 / 1173,
+    maxWidth: 520,
+    alt: "Resultado de lipoaspiração",
+  },
+];
 
 function Stars({ size = 16 }: { size?: number }) {
   return (
@@ -888,6 +919,32 @@ function Index() {
                 </p>
               </div>
               <Cta section="pagamento">Quero entender os valores</Cta>
+            </div>
+          </div>
+        </section>
+
+        {/* 7b. Resultados (antes e depois) */}
+        <section className="band band-ink results-band" id="resultados" aria-labelledby="t-res">
+          <div className="geo-arc" aria-hidden="true" />
+          <div className="wrap">
+            <div className="section-head section-head-row" data-reveal>
+              <h2 className="title" id="t-res">
+                Resultados <em className="kw">naturais</em>, do seu jeito
+              </h2>
+              <p className="lede">
+                Deslize para ver a transformação. Cada resultado nasce de um planejamento feito para
+                a anatomia de cada paciente.
+              </p>
+            </div>
+            <div data-reveal>
+              <ResultsCompare cases={resultCases} />
+            </div>
+            <div className="results-foot" data-reveal>
+              <p className="fine">
+                Resultados variam de paciente para paciente e toda cirurgia tem riscos. As imagens
+                não são promessa de resultado.
+              </p>
+              <Cta section="resultados">Quero saber se é para mim</Cta>
             </div>
           </div>
         </section>
